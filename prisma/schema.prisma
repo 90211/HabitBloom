@@ -1,0 +1,208 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id         String             @id @default(uuid())
+  name       String
+  email      String             @unique
+  hash       String
+  created    DateTime           @default(now())
+  sessions   Session[]
+  resets     Reset[]
+  prefs      Preference?
+  garden     Garden?
+  habits     Habit[]
+  ledger     WaterTransaction[]
+  badges     Achievement[]
+  challenges Challenge[]
+  journal    JournalEntry[]
+  focus      FocusSession[]
+  notices    Notification[]
+}
+
+model Limit {
+  key     String   @id
+  count   Int
+  expires DateTime
+}
+
+model Habit {
+  challenges  Challenge[]
+  id          String       @id @default(uuid())
+  title       String
+  description String
+  category    String
+  icon        String
+  color       String
+  created     DateTime     @default(now())
+  deleted     String?
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  schedules   Schedule[]
+  plant       Plant?
+  records     Completion[]
+
+  @@index([userId])
+}
+
+model Schedule {
+  habitId String
+  habit   Habit  @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  since   String
+  days    Int[]
+  target  Int
+
+  @@id([habitId, since])
+}
+
+model Completion {
+  habitId String
+  habit   Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  date    String
+  created DateTime @default(now())
+
+  @@id([habitId, date])
+}
+
+model Plant {
+  habitId      String             @id
+  habit        Habit              @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  gardenId     String
+  garden       Garden             @relation(fields: [gardenId], references: [id], onDelete: Cascade)
+  species      String
+  transactions WaterTransaction[]
+
+  @@index([gardenId])
+}
+
+model Session {
+  id      String   @id @default(uuid())
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  created DateTime @default(now())
+  token   String   @unique
+  expires DateTime
+
+  @@index([userId])
+}
+
+model Reset {
+  id      String   @id @default(uuid())
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  created DateTime @default(now())
+  token   String   @unique
+  expires DateTime
+
+  @@index([userId])
+}
+
+model Preference {
+  id      String   @id @default(uuid())
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  created DateTime @default(now())
+  zone    String
+  dark    Boolean  @default(false)
+  alerts  Boolean  @default(true)
+  minutes Int[]    @default([25, 5, 15])
+
+  @@unique([userId])
+}
+
+model Garden {
+  id      String   @id @default(uuid())
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  created DateTime @default(now())
+  theme   String   @default("Meadow")
+  decor   Boolean  @default(true)
+  plants  Plant[]
+
+  @@unique([userId])
+}
+
+model WaterTransaction {
+  id      String   @id @default(uuid())
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  created DateTime @default(now())
+  plantId String
+  plant   Plant    @relation(fields: [plantId], references: [habitId], onDelete: Cascade)
+  amount  Int
+  reason  String
+  date    String
+
+  @@unique([plantId, date, reason])
+  @@index([userId])
+}
+
+model Achievement {
+  id      String   @id @default(uuid())
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  created DateTime @default(now())
+  days    Int
+  date    String
+
+  @@unique([userId, days])
+  @@index([userId])
+}
+
+model Challenge {
+  id      String   @id @default(uuid())
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  created DateTime @default(now())
+  title   String
+  week    String
+  target  Int
+  habitId String?
+  habit   Habit?   @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  earned  Boolean  @default(false)
+
+  @@unique([userId, week, title])
+  @@index([userId])
+}
+
+model JournalEntry {
+  id      String   @id @default(uuid())
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  created DateTime @default(now())
+  title   String
+  date    String
+  content String
+  mood    String
+
+  @@index([userId])
+}
+
+model FocusSession {
+  id      String   @id @default(uuid())
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  created DateTime @default(now())
+  minutes Int
+  mode    Int
+  run     String
+
+  @@unique([userId, run])
+  @@index([userId])
+}
+
+model Notification {
+  id      String   @id @default(uuid())
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  created DateTime @default(now())
+  message String
+  seen    Boolean  @default(false)
+
+  @@index([userId])
+}
